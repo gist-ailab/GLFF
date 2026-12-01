@@ -143,26 +143,22 @@ def calc_cod(y_pred, y_true):
 from sklearn.metrics import precision_recall_curve
 
 
-def calc_f1(y_pred,y_true):
-    batchsize = y_true.shape[0]
-    with torch.no_grad():
-        assert y_pred.shape == y_true.shape
-        f1, auc = 0, 0
-        y_true = y_true.cpu().numpy()
-        y_pred = y_pred.cpu().numpy()
-        for i in range(batchsize):
-            true = y_true[i].flatten()
-            true = true.astype(np.int)
-            pred = y_pred[i].flatten()
+def calc_f1(y_pred, y_true):
+    assert y_pred.shape == y_true.shape
+    predictions = y_pred.detach().cpu().numpy()
+    ground_truth = y_true.detach().cpu().numpy()
+    f1 = auc = 0.0
 
-            precision, recall, thresholds = precision_recall_curve(true, pred)
+    for pred, true in zip(predictions, ground_truth):
+        pred = pred.ravel()
+        true = true.ravel().astype(int)
+        precision, recall, _ = precision_recall_curve(true, pred)
+        f1 += np.max(2 * precision * recall / (precision + recall + 1e-10))
+        auc += roc_auc_score(true, pred)
 
-            # auc
-            auc += roc_auc_score(true, pred)
-            # auc += roc_auc_score(np.array(true>0).astype(np.int), pred)
-            f1 += max([(2 * p * r) / (p + r+1e-10) for p, r in zip(precision, recall)])
+    batch_size = len(ground_truth)
+    return f1 / batch_size, auc / batch_size, np.array(0), np.array(0)
 
-    return f1/batchsize, auc/batchsize, np.array(0), np.array(0)
 
 def calc_fmeasure(y_pred,y_true):
     batchsize = y_true.shape[0]
