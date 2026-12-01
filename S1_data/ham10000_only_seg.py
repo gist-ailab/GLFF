@@ -1,3 +1,4 @@
+from copy import copy
 import os
 import random
 import time
@@ -148,11 +149,13 @@ def get_segmentation_dataloaders(
         generator=torch.Generator().manual_seed(random_seed)
     )
 
-    train_set.dataset.image_transform = train_img_tf
-    train_set.dataset.mask_transform  = train_mask_tf
-
-    val_set.dataset.image_transform = val_img_tf
-    val_set.dataset.mask_transform  = val_mask_tf
+    for subset, image_transform, mask_transform in (
+        (train_set, train_img_tf, train_mask_tf),
+        (val_set, val_img_tf, val_mask_tf),
+    ):
+        subset.dataset = copy(subset.dataset)
+        subset.dataset.image_transform = image_transform
+        subset.dataset.mask_transform = mask_transform
 
     train_loader = DataLoader(
         train_set,
@@ -171,5 +174,3 @@ def get_segmentation_dataloaders(
     )
 
     return train_loader, val_loader
-
-
