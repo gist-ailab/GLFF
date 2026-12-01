@@ -1,7 +1,6 @@
 import pandas as pd
 import random
 import torch
-import time
 from torch.utils.data import Dataset, random_split
 
 if __package__:

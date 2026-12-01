@@ -88,8 +88,6 @@ def get_dataloaders_with_mask(
     test_csv, test_dir = split_paths(data_dir, "Test")
 
     # Mask directory (train only 의미 있음)
-    mask_dir = os.path.join(data_dir, 'ham10000_mask')
-
     # Transforms
     train_img_tf, train_mask_tf = get_transforms(train=True)
     test_img_tf, test_mask_tf = get_transforms(train=False)

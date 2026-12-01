@@ -1,6 +1,5 @@
 import os
 import random
-import time
 import pandas as pd
 import torch
 from torch.utils.data import Dataset, random_split
@@ -112,7 +111,7 @@ def get_dataloaders_train_only(
 if __name__ == "__main__":
     data_dir = "/path/to/ham10000"
 
-    train_loader, test_loader = get_teacher_dataloaders_train_only(
+    train_loader, test_loader = get_dataloaders_train_only(
         data_dir=data_dir,
         batch_size=16,
         num_workers=4
