@@ -2,12 +2,12 @@ import pandas as pd
 import random
 import torch
 import time
-from torch.utils.data import Dataset, DataLoader
+from torch.utils.data import Dataset
 
 if __package__:
-    from .ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, apply_label_noise, get_cls_transforms, split_paths, load_image
+    from .ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, apply_label_noise, get_cls_transforms, split_paths, load_image, make_split_loaders
 else:
-    from ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, apply_label_noise, get_cls_transforms, split_paths, load_image
+    from ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, apply_label_noise, get_cls_transforms, split_paths, load_image, make_split_loaders
 
 # Custom dataset class
 class HAM10000Dataset(Dataset):
@@ -70,11 +70,10 @@ def get_dataloaders(data_dir, batch_size=32, num_workers=4, random_seed=None, no
     valid_dataset = HAM10000Dataset(csv_file=valid_csv, root_dir=valid_dir, transform=test_transform, noise_rate=0.0)
     test_dataset = HAM10000Dataset(csv_file=test_csv, root_dir=test_dir, transform=test_transform, noise_rate=0.0)
     
-    # DataLoaders
-    train_loader = DataLoader(train_dataset, batch_size=batch_size, shuffle=True, num_workers=num_workers)
-    valid_loader = DataLoader(valid_dataset, batch_size=batch_size, shuffle=False, num_workers=num_workers)
-    test_loader = DataLoader(test_dataset, batch_size=batch_size, shuffle=False, num_workers=num_workers)
-    
+    train_loader, valid_loader, test_loader = make_split_loaders(
+        (train_dataset, valid_dataset, test_dataset), batch_size, num_workers
+    )
+
     print("Train dataset size:", len(train_dataset))
     print("Valid dataset size:", len(valid_dataset))
     print("Test dataset size:", len(test_dataset))

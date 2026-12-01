@@ -2,12 +2,12 @@ import pandas as pd
 import random
 import torch
 import time
-from torch.utils.data import Dataset, DataLoader, random_split
+from torch.utils.data import Dataset, random_split
 
 if __package__:
-    from .ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, get_cls_transforms, split_paths, set_subset_transforms, load_image
+    from .ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, get_cls_transforms, split_paths, set_subset_transforms, load_image, make_split_loaders
 else:
-    from ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, get_cls_transforms, split_paths, set_subset_transforms, load_image
+    from ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, get_cls_transforms, split_paths, set_subset_transforms, load_image, make_split_loaders
 
 
 # -------------------------
@@ -82,20 +82,8 @@ def get_cls_dataloaders_train_only(
     set_subset_transforms(train_set, transform=train_tf)
     set_subset_transforms(val_set, transform=val_tf)
 
-    train_loader = DataLoader(
-        train_set,
-        batch_size=batch_size,
-        shuffle=True,
-        num_workers=num_workers,
-        pin_memory=True
-    )
-
-    val_loader = DataLoader(
-        val_set,
-        batch_size=batch_size,
-        shuffle=False,
-        num_workers=num_workers,
-        pin_memory=True
+    train_loader, val_loader = make_split_loaders(
+        (train_set, val_set), batch_size, num_workers, pin_memory=True
     )
 
     print(f"CLS Train samples: {len(train_set)}")

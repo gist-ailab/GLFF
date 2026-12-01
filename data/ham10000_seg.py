@@ -3,13 +3,13 @@ import random
 import time
 import pandas as pd
 import torch
-from torch.utils.data import Dataset, DataLoader
+from torch.utils.data import Dataset
 from torchvision import transforms
 
 if __package__:
-    from .ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, apply_label_noise, get_cls_transforms, split_paths, load_image, load_mask, transform_image_and_mask
+    from .ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, apply_label_noise, get_cls_transforms, split_paths, load_image, load_mask, transform_image_and_mask, make_split_loaders
 else:
-    from ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, apply_label_noise, get_cls_transforms, split_paths, load_image, load_mask, transform_image_and_mask
+    from ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, apply_label_noise, get_cls_transforms, split_paths, load_image, load_mask, transform_image_and_mask, make_split_loaders
 
 class HAM10000WithMaskDataset(Dataset):
     def __init__(
@@ -126,31 +126,8 @@ def get_dataloaders_with_mask(
         use_mask=True, # ⭐ False에서 True로 변경
         noise_rate=0.0  # Test는 노이즈 없음
     )
-    # ---------------------------
-    # DataLoaders
-    # ---------------------------
-    train_loader = DataLoader(
-        train_dataset,
-        batch_size=batch_size,
-        shuffle=True,
-        num_workers=num_workers,
-        pin_memory=True
-    )
-
-    valid_loader = DataLoader(
-        valid_dataset,
-        batch_size=batch_size,
-        shuffle=False,
-        num_workers=num_workers,
-        pin_memory=True
-    )
-
-    test_loader = DataLoader(
-        test_dataset,
-        batch_size=batch_size,
-        shuffle=False,
-        num_workers=num_workers,
-        pin_memory=True
+    train_loader, valid_loader, test_loader = make_split_loaders(
+        (train_dataset, valid_dataset, test_dataset), batch_size, num_workers, pin_memory=True
     )
 
     print(f"Train samples: {len(train_dataset)} (GT mask used)")

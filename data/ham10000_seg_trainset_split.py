@@ -3,12 +3,12 @@ import random
 import time
 import pandas as pd
 import torch
-from torch.utils.data import Dataset, DataLoader, random_split
+from torch.utils.data import Dataset, random_split
 
 if __package__:
-    from .ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, split_paths, set_subset_transforms, load_image, load_mask, transform_image_and_mask
+    from .ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, split_paths, set_subset_transforms, load_image, load_mask, transform_image_and_mask, make_split_loaders
 else:
-    from ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, split_paths, set_subset_transforms, load_image, load_mask, transform_image_and_mask
+    from ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, split_paths, set_subset_transforms, load_image, load_mask, transform_image_and_mask, make_split_loaders
 if __package__:
     from .ham10000_seg import get_transforms
 else:
@@ -99,23 +99,8 @@ def get_dataloaders_train_only(
     set_subset_transforms(train_set, image_transform=train_img_tf, mask_transform=train_mask_tf)
     set_subset_transforms(test_set, image_transform=test_img_tf, mask_transform=test_mask_tf)
 
-    # ---------------------------
-    # DataLoaders
-    # ---------------------------
-    train_loader = DataLoader(
-        train_set,
-        batch_size=batch_size,
-        shuffle=True,
-        num_workers=num_workers,
-        pin_memory=True
-    )
-
-    test_loader = DataLoader(
-        test_set,
-        batch_size=batch_size,
-        shuffle=False,
-        num_workers=num_workers,
-        pin_memory=True
+    train_loader, test_loader = make_split_loaders(
+        (train_set, test_set), batch_size, num_workers, pin_memory=True
     )
 
     print(f"Teacher Train samples: {len(train_set)} (mask ON)")

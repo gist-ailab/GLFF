@@ -4,6 +4,7 @@ import random
 
 import numpy as np
 import torch
+from torch.utils.data import DataLoader
 from PIL import Image
 from torchvision import transforms
 
@@ -87,3 +88,16 @@ def transform_image_and_mask(image, mask, image_transform, mask_transform):
     torch.manual_seed(seed)
     mask = mask_transform(mask)
     return image, mask
+
+
+def make_split_loaders(datasets, batch_size, num_workers, pin_memory=False):
+    return tuple(
+        DataLoader(
+            dataset,
+            batch_size=batch_size,
+            num_workers=num_workers,
+            pin_memory=pin_memory,
+            shuffle=index == 0,
+        )
+        for index, dataset in enumerate(datasets)
+    )
