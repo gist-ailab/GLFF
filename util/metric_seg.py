@@ -4,7 +4,7 @@ from sklearn.metrics import roc_auc_score, f1_score, cohen_kappa_score, balanced
 import torch.nn.functional as F
 from util.temperature_scaling import ModelWithTemperature
 from util.bin_temperature_scaling import ModelWithBinwiseTemperature
-from .metric import validation_accuracy_lora
+from .metric import class_indices, validation_accuracy_lora
 
 
 
@@ -21,10 +21,7 @@ def validation_accuracy(model, loader, device):
         masks   = masks.to(device)
         targets = targets.to(device)
 
-        if targets.ndim > 1 and targets.size(1) > 1:
-            targets = torch.argmax(targets, dim=1)
-        if targets.ndim > 1:
-            targets = targets.view(-1)
+        targets = class_indices(targets)
 
         outputs = model(inputs, masks)   # logits
         _, predicted = outputs.max(1)
@@ -33,5 +30,3 @@ def validation_accuracy(model, loader, device):
         total += targets.size(0)
 
     return correct / total
-
-

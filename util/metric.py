@@ -8,6 +8,12 @@ from util.bin_temperature_scaling import ModelWithBinwiseTemperature
 def unwrap_model(model):
     return model.module if isinstance(model, torch.nn.DataParallel) else model
 
+def class_indices(targets):
+    if targets.ndim > 1 and targets.size(1) > 1:
+        targets = targets.argmax(dim=1)
+    return targets.reshape(-1) if targets.ndim > 1 else targets
+
+
 def validation_accuracy_lora(model, loader, device):
     total = 0
     correct = 0
@@ -16,10 +22,7 @@ def validation_accuracy_lora(model, loader, device):
     with torch.no_grad():
         for batch_idx, (inputs, targets) in enumerate(loader):
             inputs, targets = inputs.to(device), targets.to(device)
-            if targets.ndim > 1 and targets.size(1) > 1:
-                targets = torch.argmax(targets, dim=1)
-            if targets.ndim > 1:
-                targets = targets.view(-1) 
+            targets = class_indices(targets)
             outputs = model.forward_features(inputs)
             outputs = model.linear(outputs)
             #print(outputs.shape)
@@ -117,10 +120,7 @@ def validation_accuracy(model, loader, device, mode='rein'):
     with torch.no_grad():
         for batch_idx, (inputs, targets) in enumerate(loader):
             inputs, targets = inputs.to(device), targets.to(device)
-            if targets.ndim > 1 and targets.size(1) > 1:
-                targets = torch.argmax(targets, dim=1)
-            if targets.ndim > 1:
-                targets = targets.view(-1)
+            targets = class_indices(targets)
             
             outputs = out(model, inputs)
             _, predicted = outputs.max(1)
@@ -135,6 +135,3 @@ def validation_accuracy(model, loader, device, mode='rein'):
     
     valid_accuracy = correct / total
     return valid_accuracy
-
-
-
