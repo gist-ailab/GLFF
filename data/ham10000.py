@@ -7,24 +7,22 @@ from torchvision import transforms
 from torch.utils.data import Dataset, DataLoader
 from PIL import Image
 
+if __package__:
+    from .ham10000_common import HAM10000_CLASS_MAPPING, encode_labels
+else:
+    from ham10000_common import HAM10000_CLASS_MAPPING, encode_labels
+
 # Custom dataset class
 class HAM10000Dataset(Dataset):
     def __init__(self, csv_file, root_dir, transform=None, noise_rate=0.0, seed=42):
         self.data = pd.read_csv(csv_file)
         self.root_dir = root_dir
         self.transform = transform
-        self.class_mapping = {
-            'MEL': 0, 'NV': 1, 'BCC': 2, 
-            'AKIEC': 3, 'BKL': 4, 'DF': 5, 'VASC': 6
-        }
+        self.class_mapping = HAM10000_CLASS_MAPPING.copy()
         self.num_classes = len(self.class_mapping)
         
         # 기본 레이블 생성
-        self.data['encoded_labels'] = (
-            self.data.iloc[:, 1:]
-            .idxmax(axis=1)
-            .map(self.class_mapping)
-        )
+        self.data["encoded_labels"] = encode_labels(self.data, self.class_mapping)
 
         # -------------------------------------------------------
         # Label Noise 추가 로직 (Symmetric)

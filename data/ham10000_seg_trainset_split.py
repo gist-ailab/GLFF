@@ -5,6 +5,11 @@ import pandas as pd
 import torch
 from torch.utils.data import Dataset, DataLoader, random_split
 from PIL import Image
+
+if __package__:
+    from .ham10000_common import HAM10000_CLASS_MAPPING, encode_labels
+else:
+    from ham10000_common import HAM10000_CLASS_MAPPING, encode_labels
 if __package__:
     from .ham10000_seg import get_transforms
 else:
@@ -27,16 +32,9 @@ class HAM10000WithMaskDataset(Dataset):
         self.mask_transform = mask_transform
         self.use_mask = use_mask
 
-        self.class_mapping = {
-            'MEL': 0, 'NV': 1, 'BCC': 2,
-            'AKIEC': 3, 'BKL': 4, 'DF': 5, 'VASC': 6
-        }
+        self.class_mapping = HAM10000_CLASS_MAPPING.copy()
 
-        self.data['encoded_labels'] = (
-            self.data.iloc[:, 1:]
-            .idxmax(axis=1)
-            .map(self.class_mapping)
-        )
+        self.data["encoded_labels"] = encode_labels(self.data, self.class_mapping)
 
     def __len__(self):
         return len(self.data)

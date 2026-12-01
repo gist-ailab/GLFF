@@ -7,6 +7,11 @@ from torchvision import transforms
 from torch.utils.data import Dataset, DataLoader, random_split
 from PIL import Image
 
+if __package__:
+    from .ham10000_common import HAM10000_CLASS_MAPPING, encode_labels
+else:
+    from ham10000_common import HAM10000_CLASS_MAPPING, encode_labels
+
 
 # -------------------------
 # Dataset
@@ -22,16 +27,9 @@ class HAM10000ClsDataset(Dataset):
         self.image_dir = image_dir
         self.transform = transform
 
-        self.class_mapping = {
-            'MEL': 0, 'NV': 1, 'BCC': 2,
-            'AKIEC': 3, 'BKL': 4, 'DF': 5, 'VASC': 6
-        }
+        self.class_mapping = HAM10000_CLASS_MAPPING.copy()
 
-        self.data['encoded_labels'] = (
-            self.data.iloc[:, 1:]
-            .idxmax(axis=1)
-            .map(self.class_mapping)
-        )
+        self.data["encoded_labels"] = encode_labels(self.data, self.class_mapping)
 
     def __len__(self):
         return len(self.data)

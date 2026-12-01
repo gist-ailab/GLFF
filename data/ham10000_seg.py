@@ -7,6 +7,11 @@ from torch.utils.data import Dataset, DataLoader
 from torchvision import transforms
 from PIL import Image
 
+if __package__:
+    from .ham10000_common import HAM10000_CLASS_MAPPING, encode_labels
+else:
+    from ham10000_common import HAM10000_CLASS_MAPPING, encode_labels
+
 class HAM10000WithMaskDataset(Dataset):
     def __init__(
         self,
@@ -27,16 +32,9 @@ class HAM10000WithMaskDataset(Dataset):
         self.use_mask = use_mask
         self.num_classes = 7
 
-        self.class_mapping = {
-            'MEL': 0, 'NV': 1, 'BCC': 2,
-            'AKIEC': 3, 'BKL': 4, 'DF': 5, 'VASC': 6
-        }
+        self.class_mapping = HAM10000_CLASS_MAPPING.copy()
 
-        self.data['encoded_labels'] = (
-            self.data.iloc[:, 1:]
-            .idxmax(axis=1)
-            .map(self.class_mapping)
-        )
+        self.data["encoded_labels"] = encode_labels(self.data, self.class_mapping)
         
         # -------------------------------------------------------
         # Label Noise 추가 로직 (Symmetric Noise)
