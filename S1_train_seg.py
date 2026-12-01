@@ -16,6 +16,7 @@ from torch.optim.lr_scheduler import CosineAnnealingLR
 
 import S1_models
 import S1_utils
+from data.ham10000_common import get_paired_transforms, set_subset_transforms
 from S1_training import (
     ddp_setup,
     freeze_encoder_except_prompt,
@@ -84,37 +85,7 @@ class HAM10000SegmentationDataset(Dataset):
 
 
 def get_transforms(train=True, img_size=256, crop_size=224):
-    from torchvision import transforms
-
-    if train:
-        image_transform = transforms.Compose([
-            transforms.Resize((img_size, img_size)),
-            transforms.RandomHorizontalFlip(p=0.5),
-            transforms.RandomRotation(degrees=10),
-            transforms.RandomCrop((crop_size, crop_size)),
-            transforms.ToTensor(),
-            transforms.Normalize(mean=[0.485, 0.456, 0.406],
-                                 std=[0.229, 0.224, 0.225]),
-        ])
-        mask_transform = transforms.Compose([
-            transforms.Resize((img_size, img_size)),
-            transforms.RandomCrop((crop_size, crop_size)),
-            transforms.ToTensor(),
-        ])
-    else:
-        image_transform = transforms.Compose([
-            transforms.Resize((img_size, img_size)),
-            transforms.CenterCrop((crop_size, crop_size)),
-            transforms.ToTensor(),
-            transforms.Normalize(mean=[0.485, 0.456, 0.406],
-                                 std=[0.229, 0.224, 0.225]),
-        ])
-        mask_transform = transforms.Compose([
-            transforms.Resize((img_size, img_size)),
-            transforms.CenterCrop((crop_size, crop_size)),
-            transforms.ToTensor(),
-        ])
-    return image_transform, mask_transform
+    return get_paired_transforms(train, img_size, crop_size, rotation=10)
 
 
 def make_data_loaders(
@@ -154,10 +125,8 @@ def make_data_loaders(
         generator=torch.Generator().manual_seed(random_seed),
     )
 
-    train_set.dataset.image_transform = train_img_tf
-    train_set.dataset.mask_transform = train_mask_tf
-    val_set.dataset.image_transform = val_img_tf
-    val_set.dataset.mask_transform = val_mask_tf
+    set_subset_transforms(train_set, image_transform=train_img_tf, mask_transform=train_mask_tf)
+    set_subset_transforms(val_set, image_transform=val_img_tf, mask_transform=val_mask_tf)
 
     if is_ddp:
         train_sampler = DistributedSampler(

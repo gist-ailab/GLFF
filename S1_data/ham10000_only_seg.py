@@ -91,6 +91,7 @@ def get_transforms(train=True):
 
         mask_transform = transforms.Compose([
             transforms.Resize((256, 256)),
+            transforms.RandomHorizontalFlip(p=0.5),
             transforms.RandomCrop((224, 224)),
             transforms.ToTensor()  # [0,1]
         ])

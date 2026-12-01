@@ -35,20 +35,33 @@ def apply_label_noise(labels, num_classes, noise_rate, seed):
     return labels
 
 
-def get_cls_transforms(train=True):
-    spatial_transforms = [transforms.Resize((256, 256))]
+def _spatial_transforms(train, img_size, crop_size, rotation):
+    spatial = [transforms.Resize((img_size, img_size))]
     if train:
-        spatial_transforms.extend([
-            transforms.RandomHorizontalFlip(p=0.5),
-            transforms.RandomCrop((224, 224)),
-        ])
+        spatial.append(transforms.RandomHorizontalFlip(p=0.5))
+        if rotation:
+            spatial.append(transforms.RandomRotation(degrees=rotation))
+        spatial.append(transforms.RandomCrop((crop_size, crop_size)))
     else:
-        spatial_transforms.append(transforms.CenterCrop((224, 224)))
+        spatial.append(transforms.CenterCrop((crop_size, crop_size)))
+    return spatial
+
+
+def get_cls_transforms(train=True, img_size=256, crop_size=224, rotation=0):
     return transforms.Compose([
-        *spatial_transforms,
+        *_spatial_transforms(train, img_size, crop_size, rotation),
         transforms.ToTensor(),
         transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
     ])
+
+
+def get_paired_transforms(train=True, img_size=256, crop_size=224, rotation=0):
+    image_transform = get_cls_transforms(train, img_size, crop_size, rotation)
+    mask_transform = transforms.Compose([
+        *_spatial_transforms(train, img_size, crop_size, rotation),
+        transforms.ToTensor(),
+    ])
+    return image_transform, mask_transform
 
 
 def split_paths(data_dir, split):

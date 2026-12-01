@@ -4,7 +4,6 @@ import time
 import pandas as pd
 import torch
 from torch.utils.data import Dataset
-from torchvision import transforms
 
 if __package__:
     from . import ham10000_common as ham10000
@@ -58,13 +57,8 @@ class HAM10000WithMaskDataset(Dataset):
         return image, mask, label
 
 def get_transforms(train=True):
-    crop = transforms.RandomCrop((224, 224)) if train else transforms.CenterCrop((224, 224))
-    mask_transform = transforms.Compose([
-        transforms.Resize((256, 256)),
-        crop,
-        transforms.ToTensor(),
-    ])
-    return ham10000.get_cls_transforms(train), mask_transform
+    return ham10000.get_paired_transforms(train)
+
 
 def get_dataloaders_with_mask(
     data_dir,
