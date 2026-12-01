@@ -1,7 +1,9 @@
 from copy import copy
 import os
+import random
 
 import numpy as np
+import torch
 from PIL import Image
 from torchvision import transforms
 
@@ -73,3 +75,15 @@ def load_mask(mask_dir, image_id, image_size, use_mask):
             with Image.open(path) as mask:
                 return mask.convert("L")
     return Image.new("L", image_size, 0)
+
+
+def transform_image_and_mask(image, mask, image_transform, mask_transform):
+    seed = random.randint(0, 2**32)
+    random.seed(seed)
+    torch.manual_seed(seed)
+    image = image_transform(image)
+
+    random.seed(seed)
+    torch.manual_seed(seed)
+    mask = mask_transform(mask)
+    return image, mask

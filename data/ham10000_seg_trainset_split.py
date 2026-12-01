@@ -6,9 +6,9 @@ import torch
 from torch.utils.data import Dataset, DataLoader, random_split
 
 if __package__:
-    from .ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, split_paths, set_subset_transforms, load_image, load_mask
+    from .ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, split_paths, set_subset_transforms, load_image, load_mask, transform_image_and_mask
 else:
-    from ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, split_paths, set_subset_transforms, load_image, load_mask
+    from ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, split_paths, set_subset_transforms, load_image, load_mask, transform_image_and_mask
 if __package__:
     from .ham10000_seg import get_transforms
 else:
@@ -45,19 +45,10 @@ class HAM10000WithMaskDataset(Dataset):
         mask = load_mask(self.mask_dir, image_id, image.size, self.use_mask)
         label = row["encoded_labels"]
 
-        # ---------------------------
-        # 동일한 spatial transform
-        # ---------------------------
         if self.image_transform is not None:
-            seed = random.randint(0, 2**32)
-
-            random.seed(seed)
-            torch.manual_seed(seed)
-            image = self.image_transform(image)
-
-            random.seed(seed)
-            torch.manual_seed(seed)
-            mask = self.mask_transform(mask)
+            image, mask = transform_image_and_mask(
+                image, mask, self.image_transform, self.mask_transform
+            )
 
         return image, mask, label
 
