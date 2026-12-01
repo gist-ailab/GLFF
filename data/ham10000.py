@@ -7,9 +7,9 @@ from torch.utils.data import Dataset, DataLoader
 from PIL import Image
 
 if __package__:
-    from .ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, apply_label_noise, get_cls_transforms
+    from .ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, apply_label_noise, get_cls_transforms, split_paths
 else:
-    from ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, apply_label_noise, get_cls_transforms
+    from ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, apply_label_noise, get_cls_transforms, split_paths
 
 # Custom dataset class
 class HAM10000Dataset(Dataset):
@@ -57,12 +57,9 @@ def get_dataloaders(data_dir, batch_size=32, num_workers=4, random_seed=None, no
     train_transform = get_cls_transforms(train=True)
     test_transform = get_cls_transforms(train=False)
 
-    train_csv = os.path.join(data_dir, 'ISIC2018_Task3_Training_GroundTruth.csv')
-    valid_csv = os.path.join(data_dir, 'ISIC2018_Task3_Validation_GroundTruth.csv')
-    test_csv = os.path.join(data_dir, 'ISIC2018_Task3_Test_GroundTruth.csv')
-    train_dir = os.path.join(data_dir, 'train')
-    valid_dir = os.path.join(data_dir, 'valid')
-    test_dir = os.path.join(data_dir, 'test')
+    train_csv, train_dir = split_paths(data_dir, "Training")
+    valid_csv, valid_dir = split_paths(data_dir, "Validation")
+    test_csv, test_dir = split_paths(data_dir, "Test")
     
     # Datasets
     # Train에만 노이즈 적용 (Seed는 random_seed와 동일하게 사용하여 일관성 유지)

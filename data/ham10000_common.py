@@ -1,3 +1,5 @@
+import os
+
 import numpy as np
 from torchvision import transforms
 
@@ -42,3 +44,9 @@ def get_cls_transforms(train=True):
         transforms.ToTensor(),
         transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
     ])
+
+
+def split_paths(data_dir, split):
+    csv_name = f"ISIC2018_Task3_{split}_GroundTruth.csv"
+    image_dir = {"Training": "train", "Validation": "valid", "Test": "test"}[split]
+    return os.path.join(data_dir, csv_name), os.path.join(data_dir, image_dir)

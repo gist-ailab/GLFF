@@ -7,9 +7,9 @@ from torch.utils.data import Dataset, DataLoader, random_split
 from PIL import Image
 
 if __package__:
-    from .ham10000_common import HAM10000_CLASS_MAPPING, encode_labels
+    from .ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, split_paths
 else:
-    from ham10000_common import HAM10000_CLASS_MAPPING, encode_labels
+    from ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, split_paths
 if __package__:
     from .ham10000_seg import get_transforms
 else:
@@ -98,8 +98,7 @@ def get_dataloaders_train_only(
     torch.cuda.manual_seed_all(random_seed)
 
     # CSV (train only)
-    train_csv = os.path.join(data_dir, 'ISIC2018_Task3_Training_GroundTruth.csv')
-    image_dir = os.path.join(data_dir, 'train')
+    train_csv, image_dir = split_paths(data_dir, "Training")
     mask_dir  = os.path.join(data_dir, 'ham10000_mask')
 
     # Transforms

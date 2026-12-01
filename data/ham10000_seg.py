@@ -8,9 +8,9 @@ from torchvision import transforms
 from PIL import Image
 
 if __package__:
-    from .ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, apply_label_noise, get_cls_transforms
+    from .ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, apply_label_noise, get_cls_transforms, split_paths
 else:
-    from ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, apply_label_noise, get_cls_transforms
+    from ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, apply_label_noise, get_cls_transforms, split_paths
 
 class HAM10000WithMaskDataset(Dataset):
     def __init__(
@@ -115,15 +115,9 @@ def get_dataloaders_with_mask(
     torch.manual_seed(random_seed)
     torch.cuda.manual_seed_all(random_seed)
 
-    # CSV paths
-    train_csv = os.path.join(data_dir, 'ISIC2018_Task3_Training_GroundTruth.csv')
-    valid_csv = os.path.join(data_dir, 'ISIC2018_Task3_Validation_GroundTruth.csv')
-    test_csv  = os.path.join(data_dir, 'ISIC2018_Task3_Test_GroundTruth.csv')
-
-    # Image directories
-    train_dir = os.path.join(data_dir, 'train')
-    valid_dir = os.path.join(data_dir, 'valid')
-    test_dir  = os.path.join(data_dir, 'test')
+    train_csv, train_dir = split_paths(data_dir, "Training")
+    valid_csv, valid_dir = split_paths(data_dir, "Validation")
+    test_csv, test_dir = split_paths(data_dir, "Test")
 
     # Mask directory (train only 의미 있음)
     mask_dir = os.path.join(data_dir, 'ham10000_mask')
