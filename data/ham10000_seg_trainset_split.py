@@ -5,9 +5,9 @@ import torch
 from torch.utils.data import Dataset, random_split
 
 if __package__:
-    from .ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, split_paths, set_subset_transforms, load_image, load_mask, transform_image_and_mask, make_split_loaders
+    from . import ham10000_common as ham10000
 else:
-    from ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, split_paths, set_subset_transforms, load_image, load_mask, transform_image_and_mask, make_split_loaders
+    import ham10000_common as ham10000
 if __package__:
     from .ham10000_seg import get_transforms
 else:
@@ -30,9 +30,9 @@ class HAM10000WithMaskDataset(Dataset):
         self.mask_transform = mask_transform
         self.use_mask = use_mask
 
-        self.class_mapping = HAM10000_CLASS_MAPPING.copy()
+        self.class_mapping = ham10000.HAM10000_CLASS_MAPPING.copy()
 
-        self.data["encoded_labels"] = encode_labels(self.data, self.class_mapping)
+        self.data["encoded_labels"] = ham10000.encode_labels(self.data, self.class_mapping)
 
     def __len__(self):
         return len(self.data)
@@ -40,12 +40,12 @@ class HAM10000WithMaskDataset(Dataset):
     def __getitem__(self, idx):
         row = self.data.iloc[idx]
         image_id = row.iloc[0]
-        image = load_image(self.image_dir, image_id)
-        mask = load_mask(self.mask_dir, image_id, image.size, self.use_mask)
+        image = ham10000.load_image(self.image_dir, image_id)
+        mask = ham10000.load_mask(self.mask_dir, image_id, image.size, self.use_mask)
         label = row["encoded_labels"]
 
         if self.image_transform is not None:
-            image, mask = transform_image_and_mask(
+            image, mask = ham10000.transform_image_and_mask(
                 image, mask, self.image_transform, self.mask_transform
             )
 
@@ -65,7 +65,7 @@ def get_dataloaders_train_only(
     torch.cuda.manual_seed_all(random_seed)
 
     # CSV (train only)
-    train_csv, image_dir = split_paths(data_dir, "Training")
+    train_csv, image_dir = ham10000.split_paths(data_dir, "Training")
     mask_dir  = os.path.join(data_dir, 'ham10000_mask')
 
     # Transforms
@@ -95,10 +95,10 @@ def get_dataloaders_train_only(
         generator=torch.Generator().manual_seed(random_seed)
     )
 
-    set_subset_transforms(train_set, image_transform=train_img_tf, mask_transform=train_mask_tf)
-    set_subset_transforms(test_set, image_transform=test_img_tf, mask_transform=test_mask_tf)
+    ham10000.set_subset_transforms(train_set, image_transform=train_img_tf, mask_transform=train_mask_tf)
+    ham10000.set_subset_transforms(test_set, image_transform=test_img_tf, mask_transform=test_mask_tf)
 
-    train_loader, test_loader = make_split_loaders(
+    train_loader, test_loader = ham10000.make_split_loaders(
         (train_set, test_set), batch_size, num_workers, pin_memory=True
     )
 

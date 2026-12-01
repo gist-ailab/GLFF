@@ -5,9 +5,9 @@ import time
 from torch.utils.data import Dataset
 
 if __package__:
-    from .ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, apply_label_noise, get_cls_transforms, split_paths, load_image, make_split_loaders
+    from . import ham10000_common as ham10000
 else:
-    from ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, apply_label_noise, get_cls_transforms, split_paths, load_image, make_split_loaders
+    import ham10000_common as ham10000
 
 # Custom dataset class
 class HAM10000Dataset(Dataset):
@@ -15,14 +15,14 @@ class HAM10000Dataset(Dataset):
         self.data = pd.read_csv(csv_file)
         self.root_dir = root_dir
         self.transform = transform
-        self.class_mapping = HAM10000_CLASS_MAPPING.copy()
+        self.class_mapping = ham10000.HAM10000_CLASS_MAPPING.copy()
         self.num_classes = len(self.class_mapping)
         
         # 기본 레이블 생성
-        self.data["encoded_labels"] = encode_labels(self.data, self.class_mapping)
+        self.data["encoded_labels"] = ham10000.encode_labels(self.data, self.class_mapping)
 
         if noise_rate > 0:
-            self.data["encoded_labels"] = apply_label_noise(
+            self.data["encoded_labels"] = ham10000.apply_label_noise(
                 self.data["encoded_labels"], self.num_classes, noise_rate, seed
             )
             print(f"[Dataset] Applied {noise_rate * 100}% label noise (Seed: {seed})")
@@ -32,7 +32,7 @@ class HAM10000Dataset(Dataset):
 
     def __getitem__(self, idx):
         row = self.data.iloc[idx]
-        image = load_image(self.root_dir, row.iloc[0])
+        image = ham10000.load_image(self.root_dir, row.iloc[0])
         label = row["encoded_labels"]
 
         if self.transform:
@@ -52,12 +52,12 @@ def get_dataloaders(data_dir, batch_size=32, num_workers=4, random_seed=None, no
     torch.manual_seed(random_seed)
     torch.cuda.manual_seed_all(random_seed)
 
-    train_transform = get_cls_transforms(train=True)
-    test_transform = get_cls_transforms(train=False)
+    train_transform = ham10000.get_cls_transforms(train=True)
+    test_transform = ham10000.get_cls_transforms(train=False)
 
-    train_csv, train_dir = split_paths(data_dir, "Training")
-    valid_csv, valid_dir = split_paths(data_dir, "Validation")
-    test_csv, test_dir = split_paths(data_dir, "Test")
+    train_csv, train_dir = ham10000.split_paths(data_dir, "Training")
+    valid_csv, valid_dir = ham10000.split_paths(data_dir, "Validation")
+    test_csv, test_dir = ham10000.split_paths(data_dir, "Test")
     
     # Datasets
     # Train에만 노이즈 적용 (Seed는 random_seed와 동일하게 사용하여 일관성 유지)
@@ -70,7 +70,7 @@ def get_dataloaders(data_dir, batch_size=32, num_workers=4, random_seed=None, no
     valid_dataset = HAM10000Dataset(csv_file=valid_csv, root_dir=valid_dir, transform=test_transform, noise_rate=0.0)
     test_dataset = HAM10000Dataset(csv_file=test_csv, root_dir=test_dir, transform=test_transform, noise_rate=0.0)
     
-    train_loader, valid_loader, test_loader = make_split_loaders(
+    train_loader, valid_loader, test_loader = ham10000.make_split_loaders(
         (train_dataset, valid_dataset, test_dataset), batch_size, num_workers
     )
 

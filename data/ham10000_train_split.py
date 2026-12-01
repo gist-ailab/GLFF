@@ -4,9 +4,12 @@ import torch
 from torch.utils.data import Dataset, random_split
 
 if __package__:
-    from .ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, get_cls_transforms, split_paths, set_subset_transforms, load_image, make_split_loaders
+    from . import ham10000_common as ham10000
 else:
-    from ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, get_cls_transforms, split_paths, set_subset_transforms, load_image, make_split_loaders
+    import ham10000_common as ham10000
+
+
+get_cls_transforms = ham10000.get_cls_transforms
 
 
 # -------------------------
@@ -23,16 +26,16 @@ class HAM10000ClsDataset(Dataset):
         self.image_dir = image_dir
         self.transform = transform
 
-        self.class_mapping = HAM10000_CLASS_MAPPING.copy()
+        self.class_mapping = ham10000.HAM10000_CLASS_MAPPING.copy()
 
-        self.data["encoded_labels"] = encode_labels(self.data, self.class_mapping)
+        self.data["encoded_labels"] = ham10000.encode_labels(self.data, self.class_mapping)
 
     def __len__(self):
         return len(self.data)
 
     def __getitem__(self, idx):
         row = self.data.iloc[idx]
-        image = load_image(self.image_dir, row.iloc[0])
+        image = ham10000.load_image(self.image_dir, row.iloc[0])
         label = row["encoded_labels"]
 
         if self.transform is not None:
@@ -56,10 +59,10 @@ def get_cls_dataloaders_train_only(
     torch.cuda.manual_seed_all(random_seed)
 
     # paths
-    train_csv, image_dir = split_paths(data_dir, "Training")
+    train_csv, image_dir = ham10000.split_paths(data_dir, "Training")
 
-    train_tf = get_cls_transforms(train=True)
-    val_tf   = get_cls_transforms(train=False)
+    train_tf = ham10000.get_cls_transforms(train=True)
+    val_tf   = ham10000.get_cls_transforms(train=False)
 
     # full dataset
     full_dataset = HAM10000ClsDataset(
@@ -78,10 +81,10 @@ def get_cls_dataloaders_train_only(
         generator=torch.Generator().manual_seed(random_seed)
     )
 
-    set_subset_transforms(train_set, transform=train_tf)
-    set_subset_transforms(val_set, transform=val_tf)
+    ham10000.set_subset_transforms(train_set, transform=train_tf)
+    ham10000.set_subset_transforms(val_set, transform=val_tf)
 
-    train_loader, val_loader = make_split_loaders(
+    train_loader, val_loader = ham10000.make_split_loaders(
         (train_set, val_set), batch_size, num_workers, pin_memory=True
     )
 

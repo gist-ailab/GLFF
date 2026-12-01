@@ -7,9 +7,9 @@ from torch.utils.data import Dataset
 from torchvision import transforms
 
 if __package__:
-    from .ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, apply_label_noise, get_cls_transforms, split_paths, load_image, load_mask, transform_image_and_mask, make_split_loaders
+    from . import ham10000_common as ham10000
 else:
-    from ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, apply_label_noise, get_cls_transforms, split_paths, load_image, load_mask, transform_image_and_mask, make_split_loaders
+    import ham10000_common as ham10000
 
 class HAM10000WithMaskDataset(Dataset):
     def __init__(
@@ -29,14 +29,13 @@ class HAM10000WithMaskDataset(Dataset):
         self.image_transform = image_transform
         self.mask_transform = mask_transform
         self.use_mask = use_mask
-        self.num_classes = 7
+        self.class_mapping = ham10000.HAM10000_CLASS_MAPPING.copy()
+        self.num_classes = len(self.class_mapping)
 
-        self.class_mapping = HAM10000_CLASS_MAPPING.copy()
-
-        self.data["encoded_labels"] = encode_labels(self.data, self.class_mapping)
+        self.data["encoded_labels"] = ham10000.encode_labels(self.data, self.class_mapping)
         
         if noise_rate > 0:
-            self.data["encoded_labels"] = apply_label_noise(
+            self.data["encoded_labels"] = ham10000.apply_label_noise(
                 self.data["encoded_labels"], self.num_classes, noise_rate, seed
             )
             print(f"[Dataset] Applied {noise_rate * 100}% label noise (Seed: {seed})")
@@ -47,12 +46,12 @@ class HAM10000WithMaskDataset(Dataset):
     def __getitem__(self, idx):
         row = self.data.iloc[idx]
         image_id = row.iloc[0]
-        image = load_image(self.image_dir, image_id)
-        mask = load_mask(self.mask_dir, image_id, image.size, self.use_mask)
+        image = ham10000.load_image(self.image_dir, image_id)
+        mask = ham10000.load_mask(self.mask_dir, image_id, image.size, self.use_mask)
         label = row["encoded_labels"]
 
         if self.image_transform is not None:
-            image, mask = transform_image_and_mask(
+            image, mask = ham10000.transform_image_and_mask(
                 image, mask, self.image_transform, self.mask_transform
             )
 
@@ -65,7 +64,7 @@ def get_transforms(train=True):
         crop,
         transforms.ToTensor(),
     ])
-    return get_cls_transforms(train), mask_transform
+    return ham10000.get_cls_transforms(train), mask_transform
 
 def get_dataloaders_with_mask(
     data_dir,
@@ -83,12 +82,10 @@ def get_dataloaders_with_mask(
     torch.manual_seed(random_seed)
     torch.cuda.manual_seed_all(random_seed)
 
-    train_csv, train_dir = split_paths(data_dir, "Training")
-    valid_csv, valid_dir = split_paths(data_dir, "Validation")
-    test_csv, test_dir = split_paths(data_dir, "Test")
+    train_csv, train_dir = ham10000.split_paths(data_dir, "Training")
+    valid_csv, valid_dir = ham10000.split_paths(data_dir, "Validation")
+    test_csv, test_dir = ham10000.split_paths(data_dir, "Test")
 
-    # Mask directory (train only 의미 있음)
-    # Transforms
     train_img_tf, train_mask_tf = get_transforms(train=True)
     test_img_tf, test_mask_tf = get_transforms(train=False)
 
@@ -124,7 +121,7 @@ def get_dataloaders_with_mask(
         use_mask=True, # ⭐ False에서 True로 변경
         noise_rate=0.0  # Test는 노이즈 없음
     )
-    train_loader, valid_loader, test_loader = make_split_loaders(
+    train_loader, valid_loader, test_loader = ham10000.make_split_loaders(
         (train_dataset, valid_dataset, test_dataset), batch_size, num_workers, pin_memory=True
     )
 
