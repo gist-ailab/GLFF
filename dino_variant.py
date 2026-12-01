@@ -1,84 +1,44 @@
-
-_small_variant = dict(
-    patch_size=14,
-    embed_dim=384,
+_COMMON_VARIANT = dict(
     depth=12,
-    num_heads=6,
     mlp_ratio=4,
-    img_size=518,
     ffn_layer="mlp",
-    init_values=1e-05,
-    block_chunks=0,
-    qkv_bias=True,
-    proj_bias=True,
-    ffn_bias=True
-)
-_small_dino = 'dinov2_vits14'
-
-_base_variant = dict(
-    patch_size=14,
-    embed_dim=768,
-    depth=12,
-    num_heads=12,
-    mlp_ratio=4,
-    img_size=518,
-    ffn_layer="mlp",
-    init_values=1e-05,
     block_chunks=0,
     qkv_bias=True,
     proj_bias=True,
     ffn_bias=True,
-    out_indices = [7, 11, 14, 17]
-)
-_base_dino = 'dinov2_vitb14'
-
-_large_variant = dict(
-    patch_size=14,
-    embed_dim=1024,
-    depth=24,
-    num_heads=16,
-    mlp_ratio=4,
-    img_size=518,
-    ffn_layer="mlp",
-    init_values=1e-05,
-    block_chunks=0,
-    qkv_bias=True,
-    proj_bias=True,
-    ffn_bias=True
-)
-_large_dino = 'dinov2_vitl14'
-
-_clip_variant = dict(
-    patch_size=16,
-    embed_dim=768,
-    depth=12,
-    num_heads=12,
-    mlp_ratio=4,
-    img_size=224,
-    ffn_layer="mlp",
-    init_values=0,
-    block_chunks=0,
-    qkv_bias=True,
-    proj_bias=True,
-    ffn_bias=True,
-    out_indices = [7, 11, 14, 17]
 )
 
-_dinov1_variant = dict(
-    patch_size=16,
-    embed_dim=384,
-    depth=12,
-    num_heads=12,
-    mlp_ratio=4,
-    img_size=224,
-    ffn_layer="mlp",
-    init_values=0,
-    block_chunks=0,
-    qkv_bias=True,
-    proj_bias=True,
-    ffn_bias=True,
-    out_indices = [7, 11, 14, 17]
-)
+_DINOV2_VARIANT = {
+    **_COMMON_VARIANT,
+    "patch_size": 14,
+    "img_size": 518,
+    "init_values": 1e-5,
+}
+
+_small_variant = dict(_DINOV2_VARIANT, embed_dim=384, num_heads=6)
+_small_dino = "dinov2_vits14"
+
+_base_variant = dict(_DINOV2_VARIANT, embed_dim=768, num_heads=12, out_indices=[7, 11, 14, 17])
+_base_dino = "dinov2_vitb14"
+
+_large_variant = dict(_DINOV2_VARIANT, embed_dim=1024, depth=24, num_heads=16)
+_large_dino = "dinov2_vitl14"
+
+
+def _patch16_variant(embed_dim):
+    return dict(
+        _COMMON_VARIANT,
+        patch_size=16,
+        embed_dim=embed_dim,
+        num_heads=12,
+        img_size=224,
+        init_values=0,
+        out_indices=[7, 11, 14, 17],
+    )
+
+
+_clip_variant = _patch16_variant(embed_dim=768)
+_dinov1_variant = _patch16_variant(embed_dim=384)
 
 DINO_VARIANTS = {
     "s": (_small_dino, _small_variant),
