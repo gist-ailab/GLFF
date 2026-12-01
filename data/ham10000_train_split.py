@@ -3,14 +3,13 @@ import pandas as pd
 import random
 import torch
 import time
-from torchvision import transforms
 from torch.utils.data import Dataset, DataLoader, random_split
 from PIL import Image
 
 if __package__:
-    from .ham10000_common import HAM10000_CLASS_MAPPING, encode_labels
+    from .ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, get_cls_transforms
 else:
-    from ham10000_common import HAM10000_CLASS_MAPPING, encode_labels
+    from ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, get_cls_transforms
 
 
 # -------------------------
@@ -44,30 +43,6 @@ class HAM10000ClsDataset(Dataset):
             image = self.transform(image)
 
         return image, label
-
-
-def get_cls_transforms(train=True):
-    if train:
-        return transforms.Compose([
-            transforms.Resize((256, 256)),
-            transforms.RandomHorizontalFlip(p=0.5),
-            transforms.RandomCrop((224, 224)),
-            transforms.ToTensor(),
-            transforms.Normalize(
-                mean=[0.485, 0.456, 0.406],
-                std=[0.229, 0.224, 0.225]
-            )
-        ])
-    else:
-        return transforms.Compose([
-            transforms.Resize((256, 256)),
-            transforms.CenterCrop((224, 224)),
-            transforms.ToTensor(),
-            transforms.Normalize(
-                mean=[0.485, 0.456, 0.406],
-                std=[0.229, 0.224, 0.225]
-            )
-        ])
 
 
 # -------------------------

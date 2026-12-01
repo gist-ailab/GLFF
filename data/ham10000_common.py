@@ -1,4 +1,5 @@
 import numpy as np
+from torchvision import transforms
 
 
 HAM10000_CLASS_MAPPING = {
@@ -25,3 +26,19 @@ def apply_label_noise(labels, num_classes, noise_rate, seed):
         choices = [label for label in range(num_classes) if label != labels[index]]
         labels[index] = rng.choice(choices)
     return labels
+
+
+def get_cls_transforms(train=True):
+    spatial_transforms = [transforms.Resize((256, 256))]
+    if train:
+        spatial_transforms.extend([
+            transforms.RandomHorizontalFlip(p=0.5),
+            transforms.RandomCrop((224, 224)),
+        ])
+    else:
+        spatial_transforms.append(transforms.CenterCrop((224, 224)))
+    return transforms.Compose([
+        *spatial_transforms,
+        transforms.ToTensor(),
+        transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
+    ])

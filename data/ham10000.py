@@ -3,14 +3,13 @@ import pandas as pd
 import random
 import torch
 import time
-from torchvision import transforms
 from torch.utils.data import Dataset, DataLoader
 from PIL import Image
 
 if __package__:
-    from .ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, apply_label_noise
+    from .ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, apply_label_noise, get_cls_transforms
 else:
-    from ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, apply_label_noise
+    from ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, apply_label_noise, get_cls_transforms
 
 # Custom dataset class
 class HAM10000Dataset(Dataset):
@@ -55,22 +54,9 @@ def get_dataloaders(data_dir, batch_size=32, num_workers=4, random_seed=None, no
     torch.manual_seed(random_seed)
     torch.cuda.manual_seed_all(random_seed)
 
-    # Image transformations
-    train_transform = transforms.Compose([
-        transforms.Resize((256, 256)),
-        transforms.RandomHorizontalFlip(p=0.5),
-        transforms.RandomCrop(size=(224, 224)),
-        transforms.ToTensor(),
-        transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
-    ])
+    train_transform = get_cls_transforms(train=True)
+    test_transform = get_cls_transforms(train=False)
 
-    test_transform = transforms.Compose([
-        transforms.Resize((256, 256)),
-        transforms.CenterCrop((224, 224)),
-        transforms.ToTensor(),
-        transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
-    ])
-    
     train_csv = os.path.join(data_dir, 'ISIC2018_Task3_Training_GroundTruth.csv')
     valid_csv = os.path.join(data_dir, 'ISIC2018_Task3_Validation_GroundTruth.csv')
     test_csv = os.path.join(data_dir, 'ISIC2018_Task3_Test_GroundTruth.csv')

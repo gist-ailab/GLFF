@@ -8,9 +8,9 @@ from torchvision import transforms
 from PIL import Image
 
 if __package__:
-    from .ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, apply_label_noise
+    from .ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, apply_label_noise, get_cls_transforms
 else:
-    from ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, apply_label_noise
+    from ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, apply_label_noise, get_cls_transforms
 
 class HAM10000WithMaskDataset(Dataset):
     def __init__(
@@ -91,42 +91,13 @@ class HAM10000WithMaskDataset(Dataset):
         return image, mask, label
 
 def get_transforms(train=True):
-    if train:
-        image_transform = transforms.Compose([
-            transforms.Resize((256, 256)),
-            transforms.RandomHorizontalFlip(p=0.5),
-            transforms.RandomCrop((224, 224)),
-            transforms.ToTensor(),
-            transforms.Normalize(
-                mean=[0.485, 0.456, 0.406],
-                std=[0.229, 0.224, 0.225]
-            )
-        ])
-
-        mask_transform = transforms.Compose([
-            transforms.Resize((256, 256)),
-            transforms.RandomCrop((224, 224)),
-            transforms.ToTensor()  # [0,1]
-        ])
-
-    else:
-        image_transform = transforms.Compose([
-            transforms.Resize((256, 256)),
-            transforms.CenterCrop((224, 224)),
-            transforms.ToTensor(),
-            transforms.Normalize(
-                mean=[0.485, 0.456, 0.406],
-                std=[0.229, 0.224, 0.225]
-            )
-        ])
-
-        mask_transform = transforms.Compose([
-            transforms.Resize((256, 256)),
-            transforms.CenterCrop((224, 224)),
-            transforms.ToTensor()
-        ])
-
-    return image_transform, mask_transform
+    crop = transforms.RandomCrop((224, 224)) if train else transforms.CenterCrop((224, 224))
+    mask_transform = transforms.Compose([
+        transforms.Resize((256, 256)),
+        crop,
+        transforms.ToTensor(),
+    ])
+    return get_cls_transforms(train), mask_transform
 
 def get_dataloaders_with_mask(
     data_dir,
