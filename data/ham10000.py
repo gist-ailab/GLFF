@@ -1,15 +1,13 @@
-import os
 import pandas as pd
 import random
 import torch
 import time
 from torch.utils.data import Dataset, DataLoader
-from PIL import Image
 
 if __package__:
-    from .ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, apply_label_noise, get_cls_transforms, split_paths
+    from .ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, apply_label_noise, get_cls_transforms, split_paths, load_image
 else:
-    from ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, apply_label_noise, get_cls_transforms, split_paths
+    from ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, apply_label_noise, get_cls_transforms, split_paths, load_image
 
 # Custom dataset class
 class HAM10000Dataset(Dataset):
@@ -33,9 +31,9 @@ class HAM10000Dataset(Dataset):
         return len(self.data)
 
     def __getitem__(self, idx):
-        img_name = os.path.join(self.root_dir, self.data.iloc[idx, 0] + '.jpg')
-        image = Image.open(img_name).convert('RGB') # 명시적 변환 추가
-        label = self.data.iloc[idx]['encoded_labels']
+        row = self.data.iloc[idx]
+        image = load_image(self.root_dir, row.iloc[0])
+        label = row["encoded_labels"]
 
         if self.transform:
             image = self.transform(image)

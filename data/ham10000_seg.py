@@ -5,12 +5,11 @@ import pandas as pd
 import torch
 from torch.utils.data import Dataset, DataLoader
 from torchvision import transforms
-from PIL import Image
 
 if __package__:
-    from .ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, apply_label_noise, get_cls_transforms, split_paths
+    from .ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, apply_label_noise, get_cls_transforms, split_paths, load_image, load_mask
 else:
-    from ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, apply_label_noise, get_cls_transforms, split_paths
+    from ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, apply_label_noise, get_cls_transforms, split_paths, load_image, load_mask
 
 class HAM10000WithMaskDataset(Dataset):
     def __init__(
@@ -46,33 +45,11 @@ class HAM10000WithMaskDataset(Dataset):
         return len(self.data)
 
     def __getitem__(self, idx):
-        img_id = self.data.iloc[idx, 0]
-
-        # ---------------------------
-        # RGB Image
-        # ---------------------------
-        img_path = os.path.join(self.image_dir, img_id + '.jpg')
-        image = Image.open(img_path).convert('RGB')
-
-        # ---------------------------
-        # Segmentation Mask
-        # ---------------------------
-        if self.use_mask:
-            mask_name = img_id + '_segmentation.png'
-            mask_path = os.path.join(self.mask_dir, mask_name)
-
-            if os.path.exists(mask_path):
-                mask = Image.open(mask_path).convert('L')
-            else:
-                # train인데 mask 없는 경우 → zero-mask
-                w, h = image.size
-                mask = Image.new('L', (w, h), 0)
-        else:
-            # ⭐ Val/Test: 항상 zero-mask
-            w, h = image.size
-            mask = Image.new('L', (w, h), 0)
-
-        label = self.data.iloc[idx]['encoded_labels']
+        row = self.data.iloc[idx]
+        image_id = row.iloc[0]
+        image = load_image(self.image_dir, image_id)
+        mask = load_mask(self.mask_dir, image_id, image.size, self.use_mask)
+        label = row["encoded_labels"]
 
         # ---------------------------
         # 동일한 spatial transform

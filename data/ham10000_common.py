@@ -2,6 +2,7 @@ from copy import copy
 import os
 
 import numpy as np
+from PIL import Image
 from torchvision import transforms
 
 
@@ -58,3 +59,17 @@ def set_subset_transforms(subset, **transforms):
     for name, transform in transforms.items():
         setattr(dataset, name, transform)
     subset.dataset = dataset
+
+
+def load_image(image_dir, image_id):
+    with Image.open(os.path.join(image_dir, image_id + ".jpg")) as image:
+        return image.convert("RGB")
+
+
+def load_mask(mask_dir, image_id, image_size, use_mask):
+    if use_mask:
+        path = os.path.join(mask_dir, image_id + "_segmentation.png")
+        if os.path.exists(path):
+            with Image.open(path) as mask:
+                return mask.convert("L")
+    return Image.new("L", image_size, 0)

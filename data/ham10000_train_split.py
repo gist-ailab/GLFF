@@ -3,12 +3,11 @@ import random
 import torch
 import time
 from torch.utils.data import Dataset, DataLoader, random_split
-from PIL import Image
 
 if __package__:
-    from .ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, get_cls_transforms, split_paths, set_subset_transforms
+    from .ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, get_cls_transforms, split_paths, set_subset_transforms, load_image
 else:
-    from ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, get_cls_transforms, split_paths, set_subset_transforms
+    from ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, get_cls_transforms, split_paths, set_subset_transforms, load_image
 
 
 # -------------------------
@@ -33,10 +32,9 @@ class HAM10000ClsDataset(Dataset):
         return len(self.data)
 
     def __getitem__(self, idx):
-        img_id = self.data.iloc[idx, 0]
-        img_path = os.path.join(self.image_dir, img_id + '.jpg')
-        image = Image.open(img_path).convert('RGB')
-        label = self.data.iloc[idx]['encoded_labels']
+        row = self.data.iloc[idx]
+        image = load_image(self.image_dir, row.iloc[0])
+        label = row["encoded_labels"]
 
         if self.transform is not None:
             image = self.transform(image)
