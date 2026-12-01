@@ -20,22 +20,20 @@ def compute_acc_bin(conf_thresh_lower, conf_thresh_upper, conf, pred, true):
     Returns:
         (accuracy, avg_conf, len_bin): accuracy of bin, confidence of bin and number of elements in bin.
     """
-    true = np.array(true).reshape(-1)  
-    pred = np.array(pred).reshape(-1)
-    conf = np.array(conf).reshape(-1)
-    
-    filtered_tuples = [x for x in zip(pred, true, conf) if x[2] > conf_thresh_lower and x[2] <= conf_thresh_upper]
-    if len(filtered_tuples) < 1:
-        return 0,0,0
-    else:
-        # correct = len([x for x in filtered_tuples if x[0] == x[1]])  # How many correct labels
-        correct = len([x for x in filtered_tuples if np.array_equal(x[0], x[1])])
+    true = np.asarray(true).reshape(-1)
+    pred = np.asarray(pred).reshape(-1)
+    conf = np.asarray(conf).reshape(-1)
+    size = min(len(conf), len(pred), len(true))
+    confidence = conf[:size]
+    in_bin = (confidence > conf_thresh_lower) & (confidence <= conf_thresh_upper)
+    count = np.count_nonzero(in_bin)
+    if count == 0:
+        return 0, 0, 0
 
-        len_bin = len(filtered_tuples)  # How many elements falls into given bin
-        avg_conf = sum([x[2] for x in filtered_tuples]) / len_bin  # Avg confidence of BIN
-        accuracy = float(correct)/len_bin  # accuracy of BIN
-        return accuracy, avg_conf, len_bin
-    
+    accuracy = np.count_nonzero(pred[:size][in_bin] == true[:size][in_bin]) / count
+    return accuracy, confidence[in_bin].mean(), count
+
+
 def ECE(conf, pred, true, bin_size = 0.1):
     
     """
@@ -114,91 +112,34 @@ def MCE(conf, pred, true, bin_size = 0.1):
     return max(cal_errors)
      
 
-def evaluate(probs, y_true, verbose = False, normalize = False, bins = 15, is_spline = False):
-    """
-    Evaluate model using various scoring measures: Error Rate, ECE, MCE, NLL, Brier Score
-    
-    Params:
-        probs: a list containing probabilities for all the classes with a shape of (samples, classes)
-        y_true: a list containing the actual class labels
-        verbose: (bool) are the scores printed out. (default = False)
-        normalize: (bool) in case of 1-vs-K calibration, the probabilities need to be normalized.
-        bins: (int) - into how many bins are probabilities divided (default = 15)
-        
-    Returns:
-        (error, ece, mce, loss, brier), returns various scoring measures
-    """
-    
+def _predictions_and_confidence(probs, normalize, is_spline):
     if is_spline:
-        # print(probs[0].shape, probs[1].shape)
-        preds = np.argmax(probs[0], axis=1)
-        confs = probs[1]
-    else:
-        preds = np.argmax(probs, axis=1)  # Take maximum confidence as prediction
-        
-        if normalize:
-            confs = np.max(probs, axis=1)/np.sum(probs, axis=1)
-            # Check if everything below or equal to 1?
-        else:
-            confs = np.max(probs, axis=1)  # Take only maximum confidence
-    
-    # accuracy = accuracy_score(y_true, preds) * 100
-    # error = 100 - accuracy
-    # print(confs.shape, preds)
-    ece = ECE(confs, preds, y_true, bin_size = 1/bins)
-    # Calculate MCE
-    # mce = MCE(confs, preds, y_true, bin_size = 1/bins)
+        return np.argmax(probs[0], axis=1), probs[1]
 
-    oe = OE(confs, preds, y_true, bin_size = 1/bins)
-    if is_spline:
-        loss = log_loss(y_true=y_true, y_pred=probs[0])
-        y_prob_true = np.array([probs[0][i, idx] for i, idx in enumerate(y_true)])  # Probability of positive class
+    predictions = np.argmax(probs, axis=1)
+    confidence = np.max(probs, axis=1)
+    if normalize:
+        confidence = confidence / np.sum(probs, axis=1)
+    return predictions, confidence
 
-    else:
-        loss = log_loss(y_true=y_true, y_pred=probs)
-        y_prob_true = np.array([probs[i, idx] for i, idx in enumerate(y_true)])  # Probability of positive class
 
-    
-    # print(y_prob_true.shape)
-    # brier = brier_score_loss(y_true=y_true, y_prob=y_prob_true)  # Brier Score (MSE)
-    
+def evaluate(probs, y_true, verbose=False, normalize=False, bins=15, is_spline=False):
+    """Compute calibration and log loss metrics, optionally printing them."""
+    predictions, confidence = _predictions_and_confidence(probs, normalize, is_spline)
+    ece = ECE(confidence, predictions, y_true, bin_size=1 / bins)
+    oe = OE(confidence, predictions, y_true, bin_size=1 / bins)
+    loss = log_loss(y_true=y_true, y_pred=probs[0] if is_spline else probs)
+
     if verbose:
         print("\n🔹 Model Calibration Metrics 🔹")
-        # print("Accuracy:", accuracy)
-        # print("Error:", error)
         print("ECE:", ece)
-        # print("MCE:", mce)
         print("OE:", oe)
         print("Loss:", loss)
-        # print("brier:", brier)
-        # print(ece, mce, oe)
-        
-    
-    # return (error, ece, mce, loss) # brier)
-    
-def calculate_ece(probs, y_true, normalize = False, bins = 15, is_spline = False):
 
-    if is_spline:
-        # print(probs[0].shape, probs[1].shape)
-        preds = np.argmax(probs[0], axis=1)
-        confs = probs[1]
-    else:
-        preds = np.argmax(probs, axis=1)  # Take maximum confidence as prediction
-        
-        if normalize:
-            confs = np.max(probs, axis=1)/np.sum(probs, axis=1)
-            # Check if everything below or equal to 1?
-        else:
-            confs = np.max(probs, axis=1)  # Take only maximum confidence
-    
-    # accuracy = accuracy_score(y_true, preds) * 100
-    # error = 100 - accuracy
-    # print(confs.shape, preds)
-    ece = ECE(confs, preds, y_true, bin_size = 1/bins)
-    # mce = MCE(confs, preds, y_true, bin_size = 1/bins)
-    oe = OE(confs, preds, y_true, bin_size = 1/bins)
-    
-    return ece
+
+def calculate_ece(probs, y_true, normalize=False, bins=15, is_spline=False):
+    predictions, confidence = _predictions_and_confidence(probs, normalize, is_spline)
+    return ECE(confidence, predictions, y_true, bin_size=1 / bins)
 
 
 def calculate_nll(outputs, targets):
@@ -221,4 +162,3 @@ def calculate_nll(outputs, targets):
     
     # Return the NLL as a scalar
     return nll.item()
-    
