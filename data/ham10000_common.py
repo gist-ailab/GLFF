@@ -1,3 +1,4 @@
+from copy import copy
 import os
 
 import numpy as np
@@ -50,3 +51,10 @@ def split_paths(data_dir, split):
     csv_name = f"ISIC2018_Task3_{split}_GroundTruth.csv"
     image_dir = {"Training": "train", "Validation": "valid", "Test": "test"}[split]
     return os.path.join(data_dir, csv_name), os.path.join(data_dir, image_dir)
+
+
+def set_subset_transforms(subset, **transforms):
+    dataset = copy(subset.dataset)
+    for name, transform in transforms.items():
+        setattr(dataset, name, transform)
+    subset.dataset = dataset

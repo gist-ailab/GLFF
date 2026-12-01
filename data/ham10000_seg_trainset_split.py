@@ -7,9 +7,9 @@ from torch.utils.data import Dataset, DataLoader, random_split
 from PIL import Image
 
 if __package__:
-    from .ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, split_paths
+    from .ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, split_paths, set_subset_transforms
 else:
-    from ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, split_paths
+    from ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, split_paths, set_subset_transforms
 if __package__:
     from .ham10000_seg import get_transforms
 else:
@@ -128,12 +128,8 @@ def get_dataloaders_train_only(
         generator=torch.Generator().manual_seed(random_seed)
     )
 
-    # split 이후 transform 주입
-    train_set.dataset.image_transform = train_img_tf
-    train_set.dataset.mask_transform  = train_mask_tf
-
-    test_set.dataset.image_transform  = test_img_tf
-    test_set.dataset.mask_transform   = test_mask_tf
+    set_subset_transforms(train_set, image_transform=train_img_tf, mask_transform=train_mask_tf)
+    set_subset_transforms(test_set, image_transform=test_img_tf, mask_transform=test_mask_tf)
 
     # ---------------------------
     # DataLoaders
