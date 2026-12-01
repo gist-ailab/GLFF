@@ -8,9 +8,9 @@ from torchvision import transforms
 from PIL import Image
 
 if __package__:
-    from .ham10000_common import HAM10000_CLASS_MAPPING, encode_labels
+    from .ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, apply_label_noise
 else:
-    from ham10000_common import HAM10000_CLASS_MAPPING, encode_labels
+    from ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, apply_label_noise
 
 class HAM10000WithMaskDataset(Dataset):
     def __init__(
@@ -36,29 +36,11 @@ class HAM10000WithMaskDataset(Dataset):
 
         self.data["encoded_labels"] = encode_labels(self.data, self.class_mapping)
         
-        # -------------------------------------------------------
-        # Label Noise 추가 로직 (Symmetric Noise)
-        # -------------------------------------------------------
         if noise_rate > 0:
-            import numpy as np
-            state = np.random.RandomState(seed) # 독립적인 난수 생성기 사용
-            
-            labels = self.data['encoded_labels'].values
-            n_samples = len(labels)
-            n_noisy = int(n_samples * noise_rate)
-            
-            # 노이즈를 줄 인덱스 선택
-            noisy_idx = state.choice(n_samples, n_noisy, replace=False)
-            
-            for idx in noisy_idx:
-                actual_label = labels[idx]
-                # 원래 레이블을 제외한 나머지 레이블 중 하나로 교체
-                possible_labels = [l for l in range(self.num_classes) if l != actual_label]
-                labels[idx] = state.choice(possible_labels)
-            
-            self.data['encoded_labels'] = labels
-            print(f"[Dataset] Applied {noise_rate*100}% label noise (Seed: {seed})")
-        # -------------------------------------------------------
+            self.data["encoded_labels"] = apply_label_noise(
+                self.data["encoded_labels"], self.num_classes, noise_rate, seed
+            )
+            print(f"[Dataset] Applied {noise_rate * 100}% label noise (Seed: {seed})")
 
     def __len__(self):
         return len(self.data)

@@ -8,9 +8,9 @@ from torch.utils.data import Dataset, DataLoader
 from PIL import Image
 
 if __package__:
-    from .ham10000_common import HAM10000_CLASS_MAPPING, encode_labels
+    from .ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, apply_label_noise
 else:
-    from ham10000_common import HAM10000_CLASS_MAPPING, encode_labels
+    from ham10000_common import HAM10000_CLASS_MAPPING, encode_labels, apply_label_noise
 
 # Custom dataset class
 class HAM10000Dataset(Dataset):
@@ -24,30 +24,11 @@ class HAM10000Dataset(Dataset):
         # 기본 레이블 생성
         self.data["encoded_labels"] = encode_labels(self.data, self.class_mapping)
 
-        # -------------------------------------------------------
-        # Label Noise 추가 로직 (Symmetric)
-        # -------------------------------------------------------
         if noise_rate > 0:
-            import numpy as np
-            # 전역 난수와 분리된 독립적 시드 상태 생성
-            state = np.random.RandomState(seed) 
-            
-            labels = self.data['encoded_labels'].values
-            n_samples = len(labels)
-            n_noisy = int(n_samples * noise_rate)
-            
-            # 노이즈를 적용할 인덱스 무작위 선택
-            noisy_idx = state.choice(n_samples, n_noisy, replace=False)
-            
-            for idx in noisy_idx:
-                actual_label = labels[idx]
-                # 자기 자신을 제외한 나머지 클래스 중 하나 선택
-                possible_labels = [l for l in range(self.num_classes) if l != actual_label]
-                labels[idx] = state.choice(possible_labels)
-            
-            self.data['encoded_labels'] = labels
-            print(f"[Dataset] Applied {noise_rate*100}% label noise (Seed: {seed})")
-        # -------------------------------------------------------
+            self.data["encoded_labels"] = apply_label_noise(
+                self.data["encoded_labels"], self.num_classes, noise_rate, seed
+            )
+            print(f"[Dataset] Applied {noise_rate * 100}% label noise (Seed: {seed})")
 
     def __len__(self):
         return len(self.data)
