@@ -120,33 +120,24 @@ def make_coord(shape, ranges=None, flatten=True):
 
 
 def calc_cod(y_pred, y_true):
-    batchsize = y_true.shape[0]
+    assert y_pred.shape == y_true.shape
+    s_measure = S1_sod_metric.Smeasure()
+    e_measure = S1_sod_metric.Emeasure()
+    weighted_f_measure = S1_sod_metric.WeightedFmeasure()
+    mae = S1_sod_metric.MAE()
 
-    metric_FM = sod_metric.Fmeasure()
-    metric_WFM = sod_metric.WeightedFmeasure()
-    metric_SM = sod_metric.Smeasure()
-    metric_EM = sod_metric.Emeasure()
-    metric_MAE = sod_metric.MAE()
-    with torch.no_grad():
-        assert y_pred.shape == y_true.shape
+    predictions = y_pred[:, 0].detach().cpu().numpy() * 255
+    ground_truth = y_true[:, 0].detach().cpu().numpy() * 255
+    for pred, gt in zip(predictions, ground_truth):
+        for metric in (s_measure, e_measure, weighted_f_measure, mae):
+            metric.step(pred=pred, gt=gt)
 
-        for i in range(batchsize):
-            true, pred = \
-                y_true[i, 0].cpu().data.numpy() * 255, y_pred[i, 0].cpu().data.numpy() * 255
-
-            metric_FM.step(pred=pred, gt=true)
-            metric_WFM.step(pred=pred, gt=true)
-            metric_SM.step(pred=pred, gt=true)
-            metric_EM.step(pred=pred, gt=true)
-            metric_MAE.step(pred=pred, gt=true)
-
-        fm = metric_FM.get_results()["fm"]
-        wfm = metric_WFM.get_results()["wfm"]
-        sm = metric_SM.get_results()["sm"]
-        em = metric_EM.get_results()["em"]["curve"].mean()
-        mae = metric_MAE.get_results()["mae"]
-
-    return sm, em, wfm, mae
+    return (
+        s_measure.get_results()["sm"],
+        e_measure.get_results()["em"]["curve"].mean(),
+        weighted_f_measure.get_results()["wfm"],
+        mae.get_results()["mae"],
+    )
 
 
 from sklearn.metrics import precision_recall_curve
