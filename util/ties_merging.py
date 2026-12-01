@@ -8,35 +8,31 @@ from collections import OrderedDict
 import torch.nn.functional as F
 
 
-def state_dict_to_vector(state_dict, remove_keys=[]):
-    shared_state_dict = copy.deepcopy(state_dict)
-    for key in remove_keys:
-        if key in shared_state_dict:
-            del shared_state_dict[key]
-    sorted_shared_state_dict = OrderedDict(sorted(shared_state_dict.items()))
+def _ordered_state_dict(state_dict, remove_keys):
+    excluded = set(remove_keys)
+    retained = OrderedDict(
+        (key, value) for key, value in sorted(state_dict.items()) if key not in excluded
+    )
+    return copy.deepcopy(retained)
+
+
+def state_dict_to_vector(state_dict, remove_keys=()):
+    ordered = _ordered_state_dict(state_dict, remove_keys)
     return torch.nn.utils.parameters_to_vector(
-        [value.reshape(-1) for key, value in sorted_shared_state_dict.items()]
+        [value.reshape(-1) for value in ordered.values()]
     )
 
 
-def vector_to_state_dict(vector, state_dict, remove_keys=[]):
-    # create a reference dict to define the order of the vector
-    reference_dict = copy.deepcopy(state_dict)
-    for key in remove_keys:
-        if key in reference_dict:
-            del reference_dict[key]
-    sorted_reference_dict = OrderedDict(sorted(reference_dict.items()))
+def vector_to_state_dict(vector, state_dict, remove_keys=()):
+    remove_keys = tuple(remove_keys)
+    ordered = _ordered_state_dict(state_dict, remove_keys)
+    torch.nn.utils.vector_to_parameters(vector, ordered.values())
 
-    # create a shared state dict using the refence dict
-    torch.nn.utils.vector_to_parameters(vector, sorted_reference_dict.values())
-
-    # add back the encoder and decoder embedding weights.
-    if "transformer.shared.weight" in sorted_reference_dict:
+    # Preserve shared embeddings for removed tied weights.
+    if "transformer.shared.weight" in ordered:
         for key in remove_keys:
-            sorted_reference_dict[key] = sorted_reference_dict[
-                "transformer.shared.weight"
-            ]
-    return sorted_reference_dict
+            ordered[key] = ordered["transformer.shared.weight"]
+    return ordered
 
 
 def add_ptm_to_tv(tv_dict, ptm_dict):
